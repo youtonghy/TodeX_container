@@ -4,7 +4,7 @@
 
 ## 1. 目标与完成标准
 
-用户在一台装有 Docker 的机器上用一条命令启动容器。容器里有 `todex-agentd` 和主流 Agent CLI。用户在 TodeX Desktop 里添加并配对这个后端，从已有的 TodeX 后端把 Agent 配置同步过来，选择本机目录建工作区，Agent 在容器里改的就是本机挂载进来的文件。
+用户在一台装有 Docker 的机器上用一条命令启动容器。容器里有 `todex-agentd` 和主流 Agent CLI。用户在 TodeX Desktop 里添加并配对这个后端，选择本机目录建工作区，在容器里发起对话时 Desktop 按该对话的 Agent 从已有的 TodeX 后端把配置复制过来，Agent 在容器里改的就是本机挂载进来的文件。
 
 完成标准（都可检查）：
 
@@ -54,6 +54,8 @@ Desktop 本身不存 Agent 配置，配置都在各个后端上。Desktop 已有
 新增行为：配对完成后，如果新后端还没有任何 Provider 账号，并且 Desktop 还连着另一个已配对后端，后端详情页出现“从「<源后端>」同步 Agent 配置”卡片。点击后打开现有的配置同步界面，目标已选为这个容器。
 
 **计划采用的默认：** 源后端选最近连接过的另一个后端；预选 accounts、settings、mcp、skills，不选 ssh（容器里没有对应私钥，后端会把这些主机标为 blocked）。
+
+**2026-12 更新：按对话懒同步。** 新容器创建后不再要求先装 Agent、再整包同步。对话第一次发送前，Desktop（`ContainerConversationPrep` / `containerPrepare.ts`）先在容器缺少时通过 `/v2/providers/{p}/install` 安装该对话的 Agent CLI，再用同一个同步引擎按这个 Agent 裁剪（`collectConfigSync` 的 scope 参数）复制 accounts、该 Agent 的 CLI 设置与指令、预设、用户级 MCP 和 Skill，然后才建会话、发消息。源后端优先本机后端，否则是最近连接的非容器后端；语义与手动同步相同（只增不删、容器内改过的条目跳过、基线共用）。账户复制失败会拦下发送并恢复草稿，MCP/Skill/设置个别失败只提示。设置 → TodeX Container 可关闭；手动的配置同步页和建议卡片保留。
 
 ChatGPT / Claude 订阅这类 OAuth 登录是否包含在 accounts 同步里，实施时验证。不包含的话，在 Desktop 的终端里对容器执行 `codex login --device-auth` 或 `claude` 的 `/login`，登录状态保存在 home 卷里。
 

@@ -11,7 +11,7 @@
 - **隔离运行**：Agent 在容器里运行，只能看到你挂载的文件夹；你的密钥、其他项目和机器上的其他内容都碰不到。
 - **一条命令就绪**：`todexc up` 启动后端，预装 Codex、OpenCode 和 Pi，Claude Code 在首次启动时安装。
 - **内外路径一致**：挂载的文件夹保持宿主机路径（Windows 上使用声明的映射），工作区、git worktree 和 TodeX 中的“打开”都能对上。
-- **沿用你的配置**：配置同步会从已有后端复制 Agent 账号、设置、MCP 服务器和 Skill。
+- **沿用你的配置**：在 TodeX 桌面端里对容器发起对话时，会自动安装该对话所用的 Agent（如缺失），并从已有后端复制它的账号、设置、MCP 服务器和 Skill。
 - **在 TodeX 桌面端中管理**：无需终端即可创建、升级、重新挂载、冻结和清理容器。
 - **默认安全**：只接受已配对设备，传输加密，默认只发布在本机回环地址，容器内不挂载 Docker socket。
 
@@ -28,7 +28,7 @@ chmod +x todexc
 接下来在 TodeX Desktop 里操作：
 
 1. **配对。** 设置 → 后端连接 → 添加，填 `http://127.0.0.1:7345`，开始配对，Desktop 会显示验证码。在宿主机运行 `./todexc pair`，输入这个验证码，Desktop 随即连上。
-2. **同步 Agent 配置。** 如果 Desktop 也配对了你原有的 TodeX 后端，新后端会提示“同步 Agent 配置”。同步内容包括：Provider 账号（API Key、Base URL）、CLI 设置和指令、MCP 服务器、技能。容器上已有的内容不会被删除。SSH 主机默认不同步，因为容器里没有你的私钥。
+2. **带上 Agent 配置。** 不需要预先复制。只要 Desktop 同时连着你原有的 TodeX 后端，在容器里发出某个对话的第一条消息时，会先在容器缺少时安装该对话的 Agent，再复制这个 Agent 的 Provider 账号（API Key、Base URL）、CLI 设置和指令、MCP 服务器、技能，让 Agent 以相同配置在容器里运行。容器上已有的内容不会被删除，你在容器里改过的条目保持不变。SSH 主机不会复制，因为容器里没有你的私钥。想一次性全部复制，可以在后端页面使用“同步 Agent 配置”（设置 → 后端连接 → 配置同步）；自动复制可在 设置 → TodeX Container 中关闭。
 
    ![TodeX 桌面端中的配置同步](docs/screenshots/config-sync-zh.png)
 
@@ -38,7 +38,7 @@ chmod +x todexc
 
 ## 在 TodeX Desktop 中管理
 
-不用 `todexc`，TodeX Desktop 也能完成上面这些（设置 → **TodeX Container**）：检测 Docker 环境，创建、启动、停止、升级、修改挂载、删除容器，查看日志，并自动清理旧镜像和长时间停止的容器。在 Desktop 的“新建工作区”里选 **容器工作区**，会把所选目录挂载进容器（需要时新建容器）、自动配对并连接、创建工作区，再询问安装哪些 Agent、是否同步配置。Desktop 把每个实例保存在与 `todexc` 相同的 `~/.config/todex-container/<名称>/` 文件里，两者管理的是同一批容器。在 Linux 上，Desktop 新建的容器不往宿主机发布端口，只通过本地 socket 连接；其他平台上，Desktop 从设置里的端口范围（默认 17345–17444）随机挑一个空闲端口发布，并且不会用本机后端的端口。Desktop 还能在新建容器工作区时运行初始化指令（例如 `pnpm install`），并把空闲的容器用 `docker pause` 冻结，再次对话时自动恢复。
+不用 `todexc`，TodeX Desktop 也能完成上面这些（设置 → **TodeX Container**）：检测 Docker 环境，创建、启动、停止、升级、修改挂载、删除容器，查看日志，并自动清理旧镜像和长时间停止的容器。在 Desktop 的“新建工作区”里选 **容器工作区**，会把所选目录挂载进容器（需要时新建容器）、自动配对并连接、创建工作区并运行初始化指令；Agent 和它的配置会在第一次对话时按上面的方式带进容器。Desktop 把每个实例保存在与 `todexc` 相同的 `~/.config/todex-container/<名称>/` 文件里，两者管理的是同一批容器。在 Linux 上，Desktop 新建的容器不往宿主机发布端口，只通过本地 socket 连接；其他平台上，Desktop 从设置里的端口范围（默认 17345–17444）随机挑一个空闲端口发布，并且不会用本机后端的端口。Desktop 还能在新建容器工作区时运行初始化指令（例如 `pnpm install`），并把空闲的容器用 `docker pause` 冻结，再次对话时自动恢复。
 
 
 容器里的 Agent CLI 会显示在 Desktop 的 CLI 管理页中；随镜像提供的 CLI 标记为“随镜像更新”。

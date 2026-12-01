@@ -11,7 +11,7 @@ Preinstalled: Codex, OpenCode and Pi (openly licensed, versions fixed per image)
 - **Isolated agents**: agents run in the container and see only the folders you mount; your keys, other projects and the rest of the machine stay out of reach.
 - **Ready in one command**: `todexc up` starts the backend with Codex, OpenCode and Pi preinstalled and Claude Code installed on first start.
 - **Same paths inside and out**: mounted folders keep their host path (or a declared mapping on Windows), so workspaces, git worktrees and *Open* in TodeX line up.
-- **Your setup comes along**: config sync copies agent accounts, settings, MCP servers and skills from an existing backend.
+- **Your setup comes along**: when you start a conversation in the container from TodeX Desktop, the agent it uses is installed if missing and its accounts, settings, MCP servers and skills are copied from your existing backend.
 - **Managed from TodeX Desktop**: create, upgrade, remount, freeze and clean up containers without a terminal.
 - **Secure by default**: paired devices only, encrypted transport, published on loopback only, no Docker socket inside.
 
@@ -28,7 +28,7 @@ chmod +x todexc
 Then, in TodeX Desktop:
 
 1. **Pair.** Settings → Backend connections → Add, enter `http://127.0.0.1:7345`, and start pairing. Desktop shows a verification code. On the host, run `./todexc pair` and enter that code. Desktop connects.
-2. **Bring your agent configuration.** If Desktop is also paired with your existing TodeX backend, the new backend offers *Sync agent configuration*. It copies provider accounts (API keys and base URLs), CLI settings and instructions, MCP servers and skills. Nothing on the container is deleted. SSH hosts are left out by default, because the container has none of your private keys.
+2. **Bring your agent configuration.** Nothing needs copying up front. When Desktop is also connected to your existing TodeX backend, a conversation's first message in the container first installs that conversation's agent if the container lacks it, then copies that agent's provider accounts (API keys and base URLs), CLI settings and instructions, MCP servers and skills, so the agent runs in the container with the same setup. Nothing on the container is deleted, and items you changed in the container are left alone. SSH hosts are never copied, because the container has none of your private keys. To copy everything at once instead, use *Sync agent configuration* on the backend's page (Settings → Backend connections → Config sync); the automatic copy can be turned off in Settings → TodeX Container.
 
    ![Config sync in TodeX Desktop](docs/screenshots/config-sync-en.png)
 
@@ -38,7 +38,7 @@ Subscription logins (ChatGPT for Codex, Claude for Claude Code) may need one log
 
 ## From TodeX Desktop
 
-Instead of `todexc`, TodeX Desktop can do all of this itself (Settings → **TodeX Container**): it checks the Docker environment, creates, starts, stops, upgrades, remounts and deletes containers, shows their logs, and cleans up old images and long-stopped containers. In Desktop's *New workspace* dialog, **Container workspace** mounts the chosen folder into a container (creating one if needed), pairs and connects, creates the workspace, and offers agent installs and config sync. Desktop keeps each instance in the same `~/.config/todex-container/<name>/` files `todexc` uses, so the two tools manage the same containers. On Linux, containers that Desktop creates publish no host port and are reached only through the local socket; elsewhere Desktop publishes each container on a random free port from the range set in its settings (17345–17444 by default), never on the port of the native backend. Desktop can also run setup commands (such as `pnpm install`) in a new container workspace and freeze idle containers with `docker pause`, thawing them when you talk to them again.
+Instead of `todexc`, TodeX Desktop can do all of this itself (Settings → **TodeX Container**): it checks the Docker environment, creates, starts, stops, upgrades, remounts and deletes containers, shows their logs, and cleans up old images and long-stopped containers. In Desktop's *New workspace* dialog, **Container workspace** mounts the chosen folder into a container (creating one if needed), pairs and connects, creates the workspace and runs its setup commands; agents and their config arrive with the first conversation, as described above. Desktop keeps each instance in the same `~/.config/todex-container/<name>/` files `todexc` uses, so the two tools manage the same containers. On Linux, containers that Desktop creates publish no host port and are reached only through the local socket; elsewhere Desktop publishes each container on a random free port from the range set in its settings (17345–17444 by default), never on the port of the native backend. Desktop can also run setup commands (such as `pnpm install`) in a new container workspace and freeze idle containers with `docker pause`, thawing them when you talk to them again.
 
 
 Agent CLIs in a container show up in Desktop's CLI management; CLIs that ship with the image are marked *Updated with the image*.
