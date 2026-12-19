@@ -57,7 +57,7 @@ ipc_dir=
 
 set_instance() {
     case "$1" in
-        '' | *[!a-z0-9_-]*) die "instance names use lowercase letters, digits, '-' and '_'" ;;
+        '' | *[!abcdefghijklmnopqrstuvwxyz0123456789_-]*) die "instance names use lowercase letters, digits, '-' and '_'" ;;
     esac
     name=$1
     instance_dir="$config_root/$name"
@@ -70,11 +70,13 @@ set_instance() {
 # so the local socket is only offered on Linux hosts.
 ipc_supported() { [ "$(uname -s)" = Linux ]; }
 
+stat_uid() { stat -c %u "$1" 2> /dev/null || stat -f %u "$1"; }
+
 # The socket directory must belong to the host user: the daemon runs with the
 # same UID and only accepts connections from it.
 prepare_ipc_dir() {
     mkdir -p "$ipc_dir"
-    [ "$(stat -c %u "$ipc_dir")" = "$(id -u)" ] \
+    [ "$(stat_uid "$ipc_dir")" = "$(id -u)" ] \
         || die "$ipc_dir is not owned by you; remove it and run todexc again"
     chmod 0700 "$ipc_dir"
     # sun_path holds 108 bytes including the terminator.
@@ -410,7 +412,7 @@ cmd_up() {
     case "$TODEX_PORT" in '' | *[!0-9]*) die "--port must be a number" ;; esac
     [ "$TODEX_PUBLISH" = 1 ] || ipc_supported \
         || die "--no-publish needs a Linux host: Docker Desktop cannot pass the local socket"
-    case "$TODEX_EXTRA_AGENTS" in *[!a-z0-9,\ -]*) die "--agents takes comma-separated provider ids" ;; esac
+    case "$TODEX_EXTRA_AGENTS" in *[!abcdefghijklmnopqrstuvwxyz0123456789,\ -]*) die "--agents takes comma-separated provider ids" ;; esac
     if [ "$TODEX_UID" = 0 ] || [ "$TODEX_GID" = 0 ]; then
         die "refusing to run agents as root; run todexc as your normal user"
     fi

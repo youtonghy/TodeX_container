@@ -29,6 +29,7 @@ chmod +x "$scratch/bin/uname"
 export TODEXC_TEST_CALLS="$scratch/calls"
 
 fail() { printf 'todexc test: FAIL: %s\n' "$*" >&2; exit 1; }
+stat_mode() { stat -c %a "$1" 2> /dev/null || stat -f %Lp "$1"; }
 todexc() {
     PATH="$scratch/bin:$PATH" XDG_CONFIG_HOME="$scratch/config" bash "$repo/bin/todexc" "$@" < /dev/null 2> "$scratch/stderr"
 }
@@ -48,10 +49,10 @@ grep -qF "{\\\"hostPath\\\":\\\"$scratch/work/c\\\",\\\"backendPath\\\":\\\"/wor
 grep -q "TODEX_UID: \"$(id -u)\"" "$compose" || fail "host UID not passed"
 grep -q 'io.todex.instance: "todex"' "$compose" || fail "instance label"
 ipc="$scratch/config/todex-container/todex/ipc"
-grep -A 1 -- '- type: bind' "$compose" | grep -qF "source: \"$ipc\"" || fail "ipc directory is not mounted"
-grep -A 1 -F "source: \"$ipc\"" "$compose" | grep -qF 'target: "/run/todex-ipc"' || fail "ipc mount target"
+grep -qF "source: \"$ipc\"" < <(grep -A 1 -- '- type: bind' "$compose") || fail "ipc directory is not mounted"
+grep -qF 'target: "/run/todex-ipc"' < <(grep -A 1 -F "source: \"$ipc\"" "$compose") || fail "ipc mount target"
 [ -d "$ipc" ] || fail "ipc directory was not created"
-[ "$(stat -c %a "$ipc")" = 700 ] || fail "ipc directory mode is $(stat -c %a "$ipc"), not 700"
+[ "$(stat_mode "$ipc")" = 700 ] || fail "ipc directory mode is $(stat_mode "$ipc"), not 700"
 grep -qF "Local socket: $ipc/agentd.sock" "$scratch/stderr" || fail "up does not print the local socket path"
 expect_failure mount add "$scratch/work/c:/run/todex-ipc"
 
@@ -66,7 +67,7 @@ todexc mount rm /workspace/c || fail "mount rm"
 [ "$(todexc mount list)" = "$scratch/work/a b -> $scratch/work/a b" ] || fail "mount list after rm"
 
 todexc pair ABCDE-12345 || fail "pair"
-tail -n 1 "$TODEXC_TEST_CALLS" | grep -q 'exec -u todex todex todex-agentd pair approve ABCDE-12345' \
+grep -q 'exec -u todex todex todex-agentd pair approve ABCDE-12345' < <(tail -n 1 "$TODEXC_TEST_CALLS") \
     || fail "pair does not approve as the todex user"
 
 todexc --name second up --port 7346 --mount "$scratch/work/c" || fail "second instance"
@@ -76,7 +77,7 @@ grep -q 'io.todex.instance: "second"' "$scratch/config/todex-container/second/co
 # An ipc directory with loose permissions is tightened.
 chmod 0755 "$ipc"
 todexc up || fail "up again: $(cat "$scratch/stderr")"
-[ "$(stat -c %a "$ipc")" = 700 ] || fail "ipc directory mode was not reset to 700"
+[ "$(stat_mode "$ipc")" = 700 ] || fail "ipc directory mode was not reset to 700"
 
 # --no-publish drops the host port and the advertised URL; --publish restores them.
 todexc --name ipconly up --no-publish --mount "$scratch/work/c" || fail "no-publish: $(cat "$scratch/stderr")"

@@ -21,6 +21,8 @@ ipc_socket=$ipcdir/agentd.sock
 
 fail() { printf 'smoke: FAIL: %s\n' "$*" >&2; docker logs --tail 60 "$container" >&2 || true; exit 1; }
 pass() { printf 'smoke: ok: %s\n' "$*"; }
+stat_uid() { stat -c %u "$1" 2> /dev/null || stat -f %u "$1"; }
+stat_mode() { stat -c %a "$1" 2> /dev/null || stat -f %Lp "$1"; }
 cleanup() {
     docker rm -f "$container" > /dev/null 2>&1 || true
     docker volume rm "$volume" > /dev/null 2>&1 || true
@@ -86,7 +88,7 @@ daemon_user=$(docker top "$container" -o pid,user,args \
 [ -n "$daemon_user" ] || fail "no todex-agentd serve process found"
 [ "$daemon_user" != root ] || fail "todex-agentd runs as root"
 as_todex touch "$workdir/created-in-container"
-[ "$(stat -c %u "$workdir/created-in-container")" = "$(id -u)" ] || fail "file created in the container is not owned by the host user"
+[ "$(stat_uid "$workdir/created-in-container")" = "$(id -u)" ] || fail "file created in the container is not owned by the host user"
 pass "daemon runs unprivileged and mounted files keep host ownership"
 
 if [ "$container_api" = 1 ]; then
@@ -111,8 +113,8 @@ for _ in $(seq 1 10); do
 done
 if [ -S "$ipc_socket" ]; then
     ipc=1
-    [ "$(stat -c %a "$ipc_socket")" = 600 ] || fail "socket mode is $(stat -c %a "$ipc_socket"), not 600"
-    [ "$(stat -c %u "$ipcdir")" = "$(id -u)" ] || fail "socket directory is not owned by the host user"
+    [ "$(stat_mode "$ipc_socket")" = 600 ] || fail "socket mode is $(stat_mode "$ipc_socket"), not 600"
+    [ "$(stat_uid "$ipcdir")" = "$(id -u)" ] || fail "socket directory is not owned by the host user"
     [ "$(ipc_get /v2/version | jq -r .name)" = todex-agentd ] || fail "/v2/version over the socket"
     admin=$(ipc_get /v2/local-admin/status) || fail "/v2/local-admin/status over the socket"
     jq -e '.deployment == "container" and .configEditable == false and .ipcPath == "/run/todex-ipc/agentd.sock"' \
